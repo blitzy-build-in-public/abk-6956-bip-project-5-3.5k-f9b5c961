@@ -1,12 +1,12 @@
 /* Welcome to Blitz — the product's only stylesheet. Twelve ordered sections.
    §1 is the change point for colour, type, space, radius, opacity, motion and
-   z-order; the drawing literals each rule needs (gradient stops, shape
-   offsets, keyframe transforms) stay at their rules.
+   z-order; drawing literals (gradient stops, shape offsets, keyframe
+   transforms) stay at their rules.
 
    Cross-file contract: only the hooks index.html provides are addressed — the
    .hero, .hero__layers, .layer--ambient, .shape--1…--4, .hero__plate,
-   .hero__title and .hero__tagline classes — plus body and *. The headline's id
-   is an aria-labelledby target, never a styling hook.
+   .hero__title and .hero__tagline classes — plus :root, body and *. The
+   headline's id is an aria-labelledby target, never a styling hook.
 
    The base rules describe the finished page: opaque, stationary, legible.
    Motion is layered on only inside the reduced-motion opt-in (§7–§9). */
@@ -16,14 +16,13 @@
         motion and z-order.
    ========================================================================== */
 :root {
-  /* Canvas and text; the contrast pairs are in §12. */
+  /* Canvas and text; contrast pairs in §12. */
   --plate: #0B1220;
   --ink: #F2F6FF;
   --ink-soft: #C9D3EA;
   --focus: #7DD3FC;
   --glow: rgba(109, 93, 251, 0.55);
 
-  /* Ambient pools over a deep base. */
   --base-deep: #070B14;
   --base-mid: #131C33;
   --pool-violet: rgba(124, 92, 255, 0.5);
@@ -31,7 +30,7 @@
   --pool-cyan: rgba(79, 209, 233, 0.34);
   --pool-cyan-fade: rgba(79, 209, 233, 0);
 
-  /* Shape fills: each ends transparent, which is why no shape needs a filter. */
+  /* Shape fills end transparent; no shape needs a filter. */
   --shape-amber: rgba(240, 177, 94, 0.62);
   --shape-amber-fade: rgba(240, 177, 94, 0);
   --shape-cyan: rgba(79, 209, 233, 0.55);
@@ -40,7 +39,7 @@
   --shape-violet-fade: rgba(124, 92, 255, 0);
   --glow-cyan: rgba(79, 209, 233, 0.28);
 
-  /* Shape rest opacity: the base rule and each 0%/100% frame read one value. */
+  /* Shape rest opacity: base rule and 0%/100% frames read one value. */
   --shape-1-rest: 0.62;
   --shape-2-rest: 0.55;
   --shape-3-rest: 0.6;
@@ -52,7 +51,6 @@
   --shape-3-size: clamp(11rem, 30vw, 26rem);
   --shape-4-size: clamp(8rem, 20vw, 18rem);
 
-  /* Radii and elevation. */
   --radius-plate: clamp(1rem, 2vw, 1.75rem);
   --radius-sm: 0.25rem;
   --shadow-plate: 0 1.5rem 4rem rgba(3, 6, 14, 0.55);
@@ -61,8 +59,9 @@
   --print-paper: #FFFFFF;
   --print-ink: #000000;
 
-  /* Type and space. Fluid sizes stay literal at their rules: a var() that
-     fails to substitute is invalid at computed-value time and inherits. */
+  /* Type and space. Fluid type sizes stay literal at their rules: a var()
+     that fails is invalid at computed-value time, so font-size inherits and
+     min-height falls to its initial value. */
   --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --measure-plate: min(92vw, 44rem);
   --gutter-hero: clamp(1rem, 6vw, 4rem);
@@ -71,8 +70,8 @@
   --gap-plate: clamp(0.75rem, 1.5vw, 1.25rem);
 
   /* Motion: the request's own numbers. Each loop delay is its duration times
-     its phase offset q (0, −0.4, −0.7, −0.95), so a duration change keeps the
-     separation §12 records. */
+     its phase offset q (0, −0.4, −0.7, −0.95), so a duration change keeps that
+     q but shifts §12's realignment times — recompute them if one changes. */
   --dur-entrance: 700ms;
   --delay-title: 100ms;
   --delay-tagline: 250ms;
@@ -243,9 +242,9 @@ body {
         fill-mode both holds the from-state through each delay.
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
-  /* The reveal also interpolates a transparent text-shadow — alpha 0, so no
-     glyph changes — because a fully composited fade paints no contentful
-     frame, leaving the page with no paint to score. */
+  /* The reveal also interpolates a transparent text-shadow (alpha 0, so no
+     glyph changes), because a fully composited fade paints no contentful
+     frame to score. */
   @keyframes headline-entrance {
     from {
       opacity: 0;
@@ -419,7 +418,7 @@ body {
     animation: shape-float-d var(--dur-loop-d) var(--ease-loop) calc(var(--dur-loop-d) * -0.95) infinite both;
   }
 
-  /* §9 motion: the glow and its interpolation, in this same opt-in block. */
+  /* §9 motion: glow and outline-colour interpolation, in this opt-in block. */
   .hero__title {
     transition: filter var(--dur-interaction) var(--ease-interaction), outline-color var(--dur-interaction) var(--ease-interaction);
   }
@@ -432,9 +431,9 @@ body {
 
 /* ==========================================================================
    §9 — Interaction and focus. The outlines sit outside every media block, so
-        the indicator survives the reduced-motion state; only the glow and its
-        interpolation are motion-conditional, in the block above; no transform
-        is used, so nothing moves.
+        the indicator survives the reduced-motion state; only the glow and the
+        outline-colour interpolation are motion-conditional, in the block
+        above; no transform is used, so nothing moves.
    ========================================================================== */
 .hero__title:focus {
   outline: 2px solid var(--focus);
@@ -450,7 +449,7 @@ body {
 /* ==========================================================================
    §10 — Reduced-motion override. A none value, not a shortened duration, ends
         an infinite loop; restating the settled state guards user stylesheets.
-        Nothing is declared outside the opt-in block.
+        Motion starts only inside the opt-in block; §10 and §11 only stop it.
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -468,10 +467,14 @@ body {
 }
 
 /* ==========================================================================
-   §11 — Print. Printers drop background colours, so the plate turns white, the
-        text black and decoration is dropped; motion is stopped explicitly.
+   §11 — Print. Printers drop background colours, so page and plate turn white
+        and the text black; decoration is dropped and motion is stopped.
    ========================================================================== */
 @media print {
+  body {
+    background: var(--print-paper);
+  }
+
   .hero__layers {
     display: none;
   }
