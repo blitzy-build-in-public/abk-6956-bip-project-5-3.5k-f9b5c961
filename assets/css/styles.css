@@ -1,7 +1,7 @@
-/* Welcome to Blitz — the product's only stylesheet. Twelve ordered sections.
-   §1 is the change point for colour, type, space, radius, opacity, motion and
-   z-order; drawing literals (gradient stops, shape offsets, keyframe
-   transforms) stay at their rules.
+/* The product's only stylesheet — twelve ordered sections, serving the page
+   whose document title reads Welcome to Blitz. §1 is the change point for
+   colour, type, space, radius, opacity, motion and z-order; drawing literals
+   (gradient stops, shape offsets, keyframe transforms) stay at their rules.
 
    Cross-file contract: only the hooks index.html provides are addressed — the
    .hero, .hero__layers, .layer--ambient, .shape--1…--4, .hero__plate,
@@ -61,7 +61,9 @@
 
   /* Type and space. Fluid type sizes stay literal at their rules: a var()
      that fails is invalid at computed-value time, so font-size inherits and
-     min-height falls to its initial value. */
+     min-height falls to its initial value. The measure is rem, not ch: ch
+     resolves against the plate's inherited 1rem font, so it would pin the cap
+     while the headline scales to 7rem. */
   --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --measure-plate: min(92vw, 44rem);
   --gutter-hero: clamp(1rem, 6vw, 4rem);
@@ -126,6 +128,10 @@ body {
   overflow: hidden;
   isolation: isolate;
 }
+
+/* The hero's fluid minimum above, never a fixed block size, is what absorbs
+   the extra rows a long message needs and the growth 200% zoom brings; a
+   fixed block size would clip or overlap the plate instead. */
 
 /* ==========================================================================
    §4 — Decorative tiers. .hero__layers is aria-hidden and out of hit-testing.
@@ -217,6 +223,9 @@ body {
   box-shadow: var(--shadow-plate);
 }
 
+/* The message is authored in index.html and nowhere in this file. Part of it
+   runs on with no space to break at, so overflow-wrap and text-wrap: balance
+   are what keep it from overflowing the plate at narrow widths. */
 .hero__title {
   margin: 0;
   font-size: 2.5rem;

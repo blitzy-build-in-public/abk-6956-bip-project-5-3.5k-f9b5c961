@@ -1,15 +1,30 @@
 <!DOCTYPE html>
+<!-- The product's only document and only route: a static welcome page rendered
+     from this file plus one stylesheet. Standing constraints: no script of any
+     kind, no third-party request, no build step, exactly two delivered files. -->
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Metadata is the whole permitted search surface: one title and one
+         description sentence, nothing more. Without a viewport declaration none
+         of the responsive type and layout states would apply on a small screen. -->
     <meta name="description" content="A single welcome page greeting visitors to Blitz, rendered in plain HTML and CSS.">
     <title>Welcome to Blitz</title>
+    <!-- The stylesheet link, and the document's single integration point: the
+         reference has to stay relative so that the page renders identically from
+         disk and from any static server. -->
     <link rel="stylesheet" href="assets/css/styles.css">
   </head>
   <body>
     <main>
+      <!-- One landmark, one labelled region: the region's accessible name comes
+           from the headline through aria-labelledby, so that attribute and the
+           heading's id must agree. Height and centring live in the stylesheet. -->
       <section class="hero" aria-labelledby="hero-title">
+        <!-- Decoration only, removed from the accessibility tree as one subtree:
+             it holds no text, nothing focusable and no hit area, and every shape
+             here is drawn in CSS rather than loaded as an image. -->
         <div class="hero__layers" aria-hidden="true">
           <div class="layer--ambient"></div>
           <div class="shape--1"></div>
@@ -17,8 +32,15 @@
           <div class="shape--3"></div>
           <div class="shape--4"></div>
         </div>
+        <!-- The plate is opaque on purpose: headline contrast stays invariant at
+             every instant of the loops, because no animation reaches its paint. -->
         <div class="hero__plate">
-          <h1 id="hero-title" class="hero__title" tabindex="0">Welcome to Blitz</h1>
+          <!-- The page's only heading and the only place the message is authored;
+               tabindex is an attribute, not script, and is what makes the focus
+               response keyboard-reachable. No weight is set, so it renders bold. -->
+          <h1 id="hero-title" class="hero__title" tabindex="0">Welcome to Blitzy…!!! hello how are you</h1>
+          <!-- The only supporting copy on the page, bounded to twelve words so
+               that the headline stays the dominant element. -->
           <p class="hero__tagline">A greeting, rendered with layered CSS motion.</p>
         </div>
       </section>
