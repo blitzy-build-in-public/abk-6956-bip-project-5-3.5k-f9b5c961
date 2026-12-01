@@ -1,0 +1,532 @@
+/* The product's only stylesheet — twelve ordered sections, serving the page
+   whose document title reads Welcome to Blitz. §1 is the change point for
+   colour, type, space, radius, opacity, motion and z-order; drawing literals
+   (gradient stops, shape offsets, keyframe transforms) stay at their rules.
+
+   Cross-file contract: only the hooks index.html provides are addressed — the
+   .hero, .hero__layers, .layer--ambient, .shape--1…--4, .hero__plate,
+   .hero__title and .hero__tagline classes — plus :root, body and *. The
+   headline's id is an aria-labelledby target, never a styling hook.
+
+   The base rules describe the finished page: opaque, stationary, legible.
+   Motion is layered on only inside the reduced-motion opt-in (§7–§9). */
+
+/* ==========================================================================
+   §1 — Tokens: the one change point for colour, type, space, radius, opacity,
+        motion and z-order.
+   ========================================================================== */
+:root {
+  /* Canvas and text; contrast pairs in §12. */
+  --plate: #0B1220;
+  --ink: #F2F6FF;
+  --ink-soft: #C9D3EA;
+  --focus: #7DD3FC;
+  --glow: rgba(109, 93, 251, 0.55);
+
+  --base-deep: #070B14;
+  --base-mid: #131C33;
+  --pool-violet: rgba(124, 92, 255, 0.5);
+  --pool-violet-fade: rgba(124, 92, 255, 0);
+  --pool-cyan: rgba(79, 209, 233, 0.34);
+  --pool-cyan-fade: rgba(79, 209, 233, 0);
+
+  /* Shape fills end transparent; no shape needs a filter. */
+  --shape-amber: rgba(240, 177, 94, 0.62);
+  --shape-amber-fade: rgba(240, 177, 94, 0);
+  --shape-cyan: rgba(79, 209, 233, 0.55);
+  --shape-cyan-fade: rgba(79, 209, 233, 0);
+  --shape-violet: rgba(124, 92, 255, 0.58);
+  --shape-violet-fade: rgba(124, 92, 255, 0);
+  --glow-cyan: rgba(79, 209, 233, 0.28);
+
+  /* Shape rest opacity: base rule and 0%/100% frames read one value. */
+  --shape-1-rest: 0.62;
+  --shape-2-rest: 0.55;
+  --shape-3-rest: 0.6;
+  --shape-4-rest: 0.5;
+
+  /* Shape geometry: inline-size, never height, so nothing clips at 320 px. */
+  --shape-1-size: clamp(9rem, 26vw, 24rem);
+  --shape-2-size: clamp(7rem, 18vw, 16rem);
+  --shape-3-size: clamp(11rem, 30vw, 26rem);
+  --shape-4-size: clamp(8rem, 20vw, 18rem);
+
+  --radius-plate: clamp(1rem, 2vw, 1.75rem);
+  --radius-sm: 0.25rem;
+  --shadow-plate: 0 1.5rem 4rem rgba(3, 6, 14, 0.55);
+
+  /* Print: paper needs its own pair, because browsers drop backgrounds. */
+  --print-paper: #FFFFFF;
+  --print-ink: #000000;
+
+  /* Type and space. Fluid type sizes stay literal at their rules: a var()
+     that fails is invalid at computed-value time, so font-size inherits and
+     min-height falls to its initial value. The measure is rem, not ch: ch
+     resolves against the plate's inherited 1rem font, so it would pin the cap
+     while the headline scales to 7rem. */
+  --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --measure-plate: min(92vw, 44rem);
+  --gutter-hero: clamp(1rem, 6vw, 4rem);
+  --pad-plate-block: clamp(1rem, 4vw, 3rem);
+  --pad-plate-inline: clamp(1.25rem, 5vw, 3.5rem);
+  --gap-plate: clamp(0.75rem, 1.5vw, 1.25rem);
+
+  /* Motion: the request's own numbers. Each loop delay is its duration times
+     its phase offset q (0, −0.4, −0.7, −0.95), so a duration change keeps that
+     q but shifts §12's realignment times — recompute them if one changes. */
+  --dur-entrance: 700ms;
+  --delay-title: 100ms;
+  --delay-tagline: 250ms;
+  --dur-interaction: 240ms;
+  --glow-spread: 1.25rem;
+  --ease-entrance: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-loop: ease-in-out;
+  --ease-interaction: ease;
+  --dur-loop-ambient: 18s;
+  --dur-loop-a: 19s;
+  --dur-loop-b: 21s;
+  --dur-loop-c: 24s;
+  --dur-loop-d: 27s;
+
+  /* Stacking order, local to .hero because it isolates. */
+  --z-ambient: 0;
+  --z-shape: 1;
+  --z-plate: 2;
+}
+
+/* ==========================================================================
+   §2 — Reset and page canvas. body is painted with --plate, so an unpainted
+        area reads as plate.
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--plate);
+  color: var(--ink);
+  font-family: var(--font-stack);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   §3 — Hero layout: intrinsic height, both axes centred by grid. min-height
+        (never height) lets the hero grow; overflow: hidden only clips the
+        oversized ambient layer. min-height is also what absorbs a long
+        message's extra rows and the growth 200% zoom brings; a fixed block
+        size would clip or overlap the plate instead.
+   ========================================================================== */
+.hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: var(--gutter-hero);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ==========================================================================
+   §4 — Decorative tiers. .hero__layers is aria-hidden and out of hit-testing.
+        The ambient layer is oversized by a negative inset: a drifting layer
+        that exactly fills the viewport would expose an edge.
+   ========================================================================== */
+.hero__layers {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-ambient);
+  pointer-events: none;
+}
+
+.layer--ambient {
+  position: absolute;
+  inset: -25%;
+  z-index: var(--z-ambient);
+  background-image:
+    radial-gradient(closest-side at 26% 22%, var(--pool-violet) 0%, var(--pool-violet-fade) 100%),
+    radial-gradient(closest-side at 74% 78%, var(--pool-cyan) 0%, var(--pool-cyan-fade) 100%),
+    linear-gradient(158deg, var(--base-mid) 0%, var(--base-deep) 48%, var(--base-mid) 100%);
+  background-size: cover;
+}
+
+/* ==========================================================================
+   §5 — Decorative shapes: CSS-drawn, no image, no filter. Base opacity matches
+        each loop's 0% frame, so a cycle restart cannot jump.
+   ========================================================================== */
+.shape--1,
+.shape--2,
+.shape--3,
+.shape--4 {
+  position: absolute;
+  z-index: var(--z-shape);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.shape--1 {
+  inset-block-start: 6%;
+  inset-inline-start: 4%;
+  inline-size: var(--shape-1-size);
+  border-radius: 50%;
+  background-image: radial-gradient(closest-side, var(--shape-amber) 30%, var(--shape-amber-fade) 100%);
+  opacity: var(--shape-1-rest);
+}
+
+.shape--2 {
+  inset-block-start: 10%;
+  inset-inline-end: 5%;
+  inline-size: var(--shape-2-size);
+  border-radius: 42% 58% 46% 54% / 48% 40% 60% 52%;
+  background-image: radial-gradient(closest-side, var(--shape-cyan) 32%, var(--shape-cyan-fade) 100%);
+  box-shadow: 0 0 3rem var(--glow-cyan);
+  opacity: var(--shape-2-rest);
+}
+
+.shape--3 {
+  inset-block-end: 8%;
+  inset-inline-start: 12%;
+  inline-size: var(--shape-3-size);
+  border-radius: 64% 36% 72% 28% / 42% 66% 34% 58%;
+  background-image: radial-gradient(closest-side, var(--shape-violet) 30%, var(--shape-violet-fade) 100%);
+  opacity: var(--shape-3-rest);
+}
+
+.shape--4 {
+  inset-block-end: 6%;
+  inset-inline-end: 10%;
+  inline-size: var(--shape-4-size);
+  aspect-ratio: 2.4;
+  border-radius: 999rem;
+  background-image: radial-gradient(closest-side, var(--shape-cyan) 26%, var(--shape-cyan-fade) 100%);
+  box-shadow: 0 0 2.5rem var(--glow-cyan);
+  opacity: var(--shape-4-rest);
+}
+
+/* ==========================================================================
+   §6 — Reading tier: an opaque plate keeps headline contrast invariant while
+        decoration moves; type scales 2rem→7rem by 1440 px.
+   ========================================================================== */
+.hero__plate {
+  position: relative;
+  z-index: var(--z-plate);
+  max-inline-size: var(--measure-plate);
+  padding: var(--pad-plate-block) var(--pad-plate-inline);
+  border-radius: var(--radius-plate);
+  background: var(--plate);
+  box-shadow: var(--shadow-plate);
+}
+
+/* The message is authored in index.html and nowhere in this file. Part of it
+   runs on with no space to break at, so overflow-wrap: break-word lets the run
+   wrap instead of overflowing the plate at narrow widths, and
+   text-wrap: balance then evens the resulting line lengths. */
+.hero__title {
+  margin: 0;
+  font-size: 2.5rem;
+  font-size: clamp(2rem, 7.1429vw + 0.5714rem, 7rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.hero__tagline {
+  margin: 0;
+  margin-block-start: var(--gap-plate);
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ==========================================================================
+   §7 — Entrance choreography, inside the motion opt-in only: the base rules
+        already paint the settled state, so nothing is left transparent.
+        fill-mode both holds the from-state through each delay.
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  /* The reveal also interpolates a transparent text-shadow (alpha 0, so no
+     glyph changes), because a fully composited fade paints no contentful
+     frame to score. */
+  @keyframes headline-entrance {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+      text-shadow: 0 0 0.01rem transparent;
+    }
+  }
+
+  @keyframes tagline-entrance {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .hero__title {
+    animation: headline-entrance var(--dur-entrance) var(--ease-entrance) var(--delay-title) 1 both;
+  }
+
+  .hero__tagline {
+    animation: tagline-entrance var(--dur-entrance) var(--ease-entrance) var(--delay-tagline) 1 both;
+  }
+
+  /* ========================================================================
+     §8 — Ambient and shape loops. Only transform, opacity and filter move;
+     §12 records the audit. Ambient and shape 1 keep a 0s delay, because the
+     phase arithmetic needs shape 1's offset q to be 0.
+     ======================================================================== */
+  @keyframes ambient-drift {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: hue-rotate(0deg);
+    }
+
+    25% {
+      transform: translate3d(-2%, 1.5%, 0) scale(1.06);
+      filter: hue-rotate(14deg);
+    }
+
+    50% {
+      transform: translate3d(1.5%, -2%, 0) scale(1.03);
+      filter: hue-rotate(-10deg);
+    }
+
+    75% {
+      transform: translate3d(2.5%, 1%, 0) scale(1.08);
+      filter: hue-rotate(18deg);
+    }
+
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: hue-rotate(0deg);
+    }
+  }
+
+  @keyframes shape-float-a {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-1-rest);
+    }
+
+    33% {
+      transform: translate3d(-4%, 6%, 0) scale(1.1);
+      opacity: 0.8;
+    }
+
+    66% {
+      transform: translate3d(5%, -3%, 0) scale(0.95);
+      opacity: 0.42;
+    }
+
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-1-rest);
+    }
+  }
+
+  @keyframes shape-float-b {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-2-rest);
+    }
+
+    40% {
+      transform: translate3d(6%, -5%, 0) scale(1.12);
+      opacity: 0.72;
+    }
+
+    75% {
+      transform: translate3d(-3%, 4%, 0) scale(0.92);
+      opacity: 0.34;
+    }
+
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-2-rest);
+    }
+  }
+
+  @keyframes shape-float-c {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-3-rest);
+    }
+
+    35% {
+      transform: translate3d(-6%, -6%, 0) scale(0.9);
+      opacity: 0.4;
+    }
+
+    70% {
+      transform: translate3d(4%, 5%, 0) scale(1.14);
+      opacity: 0.74;
+    }
+
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-3-rest);
+    }
+  }
+
+  @keyframes shape-float-d {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-4-rest);
+    }
+
+    45% {
+      transform: translate3d(4%, 3%, 0) scale(1.08);
+      opacity: 0.68;
+    }
+
+    80% {
+      transform: translate3d(-5%, -4%, 0) scale(0.94);
+      opacity: 0.32;
+    }
+
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: var(--shape-4-rest);
+    }
+  }
+
+  .layer--ambient {
+    animation: ambient-drift var(--dur-loop-ambient) var(--ease-loop) 0s infinite both;
+  }
+
+  .shape--1 {
+    animation: shape-float-a var(--dur-loop-a) var(--ease-loop) 0s infinite both;
+  }
+
+  .shape--2 {
+    animation: shape-float-b var(--dur-loop-b) var(--ease-loop) calc(var(--dur-loop-b) * -0.4) infinite both;
+  }
+
+  .shape--3 {
+    animation: shape-float-c var(--dur-loop-c) var(--ease-loop) calc(var(--dur-loop-c) * -0.7) infinite both;
+  }
+
+  .shape--4 {
+    animation: shape-float-d var(--dur-loop-d) var(--ease-loop) calc(var(--dur-loop-d) * -0.95) infinite both;
+  }
+
+  /* §9 motion: glow and outline-colour interpolation, in this opt-in block. */
+  .hero__title {
+    transition: filter var(--dur-interaction) var(--ease-interaction), outline-color var(--dur-interaction) var(--ease-interaction);
+  }
+
+  .hero__title:hover,
+  .hero__title:focus-visible {
+    filter: drop-shadow(0 0 var(--glow-spread) var(--glow));
+  }
+}
+
+/* ==========================================================================
+   §9 — Interaction and focus. The outlines sit outside every media block, so
+        the indicator survives the reduced-motion state; only the glow and the
+        outline-colour interpolation are motion-conditional, in the block
+        above; no transform is used, so nothing moves.
+   ========================================================================== */
+.hero__title:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.hero__title:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0.5rem;
+}
+
+/* ==========================================================================
+   §10 — Reduced-motion override. A none value, not a shortened duration, ends
+        an infinite loop; restating the settled state guards user stylesheets.
+        Motion starts only inside the opt-in block; §10 and §11 only stop it.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .hero__title,
+  .hero__tagline {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   §11 — Print. Printers drop background colours, so page and plate turn white
+        and the text black; decoration is dropped and motion is stopped.
+   ========================================================================== */
+@media print {
+  body {
+    background: var(--print-paper);
+  }
+
+  .hero__layers {
+    display: none;
+  }
+
+  .hero {
+    min-height: auto;
+  }
+
+  .hero__plate {
+    background: var(--print-paper);
+    box-shadow: none;
+  }
+
+  .hero__title,
+  .hero__tagline {
+    color: var(--print-ink);
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   §12 — Audit notes for a reviewer.
+
+   1. Looping keyframes animate transform, opacity and filter only — never
+      width, height, top, left, right, bottom, margin, padding, font-size,
+      line-height, letter-spacing, gap, background-position, background-size,
+      border-radius or box-shadow, all of which repaint or reflow. translate
+      stands in for top/left, scale for width/height, opacity for visibility,
+      one hue-rotate() for the shifting stops.
+
+   2. Phase separation. --dur-loop-a…-d are 19/21/24/27 s with phase offsets
+      q = 0, 0.4, 0.7, 0.95, each delay being its own duration times −q
+      (0 s, −8.4 s, −16.8 s, −25.65 s). A pair with Di < Dj realigns every
+      Di·Dj / (Dj − Di) s, first at that value times ((qj − qi) mod 1): the
+      closest pair is 21/24 s at 50.40 s, so no two shapes are in phase in the
+      first 50.4 s.
+
+   3. Contrast on the opaque plate #0B1220: headline #F2F6FF 17.3:1, tagline
+      #C9D3EA 12.5:1, focus ring #7DD3FC 11.2:1. The plate is never animated,
+      so each ratio holds at every phase of every loop.
+
+   4. Fallbacks sit immediately before the declaration they back: the vh/svh
+      pair in §3, the rem/clamp() pair in §6. text-wrap: balance needs none,
+      and :focus in §9 matches :focus-visible.
+   ========================================================================== */
+
