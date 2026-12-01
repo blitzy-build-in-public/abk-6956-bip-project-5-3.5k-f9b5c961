@@ -116,7 +116,9 @@ body {
 /* ==========================================================================
    §3 — Hero layout: intrinsic height, both axes centred by grid. min-height
         (never height) lets the hero grow; overflow: hidden only clips the
-        oversized ambient layer.
+        oversized ambient layer. min-height is also what absorbs a long
+        message's extra rows and the growth 200% zoom brings; a fixed block
+        size would clip or overlap the plate instead.
    ========================================================================== */
 .hero {
   position: relative;
@@ -128,10 +130,6 @@ body {
   overflow: hidden;
   isolation: isolate;
 }
-
-/* The hero's fluid minimum above, never a fixed block size, is what absorbs
-   the extra rows a long message needs and the growth 200% zoom brings; a
-   fixed block size would clip or overlap the plate instead. */
 
 /* ==========================================================================
    §4 — Decorative tiers. .hero__layers is aria-hidden and out of hit-testing.
@@ -224,8 +222,9 @@ body {
 }
 
 /* The message is authored in index.html and nowhere in this file. Part of it
-   runs on with no space to break at, so overflow-wrap and text-wrap: balance
-   are what keep it from overflowing the plate at narrow widths. */
+   runs on with no space to break at, so overflow-wrap: break-word lets the run
+   wrap instead of overflowing the plate at narrow widths, and
+   text-wrap: balance then evens the resulting line lengths. */
 .hero__title {
   margin: 0;
   font-size: 2.5rem;
